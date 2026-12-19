@@ -277,3 +277,34 @@ as `.word` data, and every program re-assembled to identical bytes.
 | Word-level cells before optimisation | 1,595 (947 multiplexers, 429 comparators, 37 registers, 13 adders, 1 memory) |
 | Memory | 64 KiB, one read port, one write port with byte enables |
 | Generated Verilog | 25,699 lines, 654 kB; parses back in Yosys (71 seconds) |
+
+### Speed
+
+| Model | Instructions per second |
+|---|---|
+| Reference emulator (C), a counting loop | 227 million |
+| Hardware in Amaranth's Python simulator | 4,503 (9,455 clock cycles) |
+
+## What did not work
+
+* **The first generator produced programs that never stopped.** A `jalr` needs an address in a register,
+  so it is generated as a pair: `auipc` then `jalr`. An earlier forward branch could land on the `jalr`
+  alone, which then jumped through whatever the scratch register held from before, sometimes backward. The
+  first random program tried ran into the instruction limit. The generator now remembers every landing
+  point and does not place a `jalr` on one.
+* **The fix for that had its own bug.** The jump distance was measured from the `auipc`, so a distance of
+  one instruction made the `jalr` jump to itself. A new Go test that checks "nothing lands on a `jalr`"
+  failed immediately, on the `jalr` landing on itself.
+* **Mutation tests took three minutes.** A planted bug can turn a loop into an infinite one, and the
+  simulator ran each to the 100,000-instruction limit. The hardware is now run only one instruction past
+  where the reference model stopped, which is enough to see any difference.
+* **Gate-level numbers are not available.** The Yosys bundled with Amaranth can convert and parse but has
+  no optimisation or technology-mapping passes (`synth`, `opt`, `stat` are all absent). The design
+  statistics are counted from the netlist directly and are word-level cells before optimisation, which
+  overstates the multiplexers considerably.
+* **The generated Verilog is 25,699 lines** and is not committed. Most of it is the 32-way register
+  multiplexers written out case by case. `make verilog` regenerates it.
+* **Two tests had wrong expectations**, not wrong code: the checksum in the comment of `sort.s` (507, really
+  463) and trace positions that forgot `li` expands to two instructions.
+* **The hardware had no bugs for the verification to find.** It matched from its first run. That is why
+  the mutation experiment matters: without it there would be no evidence the comparison can fail.
