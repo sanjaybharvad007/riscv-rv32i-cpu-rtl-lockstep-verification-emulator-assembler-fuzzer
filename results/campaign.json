@@ -1,0 +1,89 @@
+{
+ "directed": [
+  {
+   "program": "bits",
+   "match": true,
+   "instructions": 19,
+   "cycles": 41,
+   "cycles_per_instruction": 2.1578947368421053
+  },
+  {
+   "program": "bytes",
+   "match": true,
+   "instructions": 93,
+   "cycles": 204,
+   "cycles_per_instruction": 2.193548387096774
+  },
+  {
+   "program": "fib",
+   "match": true,
+   "instructions": 124,
+   "cycles": 251,
+   "cycles_per_instruction": 2.024193548387097
+  },
+  {
+   "program": "gcd",
+   "match": true,
+   "instructions": 47,
+   "cycles": 97,
+   "cycles_per_instruction": 2.0638297872340425
+  },
+  {
+   "program": "mul",
+   "match": true,
+   "instructions": 90,
+   "cycles": 183,
+   "cycles_per_instruction": 2.033333333333333
+  },
+  {
+   "program": "primes",
+   "match": true,
+   "instructions": 4600,
+   "cycles": 9599,
+   "cycles_per_instruction": 2.0867391304347827
+  },
+  {
+   "program": "recursion",
+   "match": true,
+   "instructions": 370,
+   "cycles": 763,
+   "cycles_per_instruction": 2.062162162162162
+  },
+  {
+   "program": "sort",
+   "match": true,
+   "instructions": 619,
+   "cycles": 1333,
+   "cycles_per_instruction": 2.1534733441033924
+  }
+ ],
+ "random": {
+  "plain": {
+   "programs": 250,
+   "instructions_compared": 130535,
+   "cycles": 272645,
+   "mismatching_programs": 0,
+   "ended_by_cause": {
+    "0": 250
+   },
+   "seconds": 35.74953311299987
+  },
+  "with_traps": {
+   "programs": 250,
+   "instructions_compared": 66241,
+   "cycles": 137927,
+   "mismatching_programs": 0,
+   "ended_by_cause": {
+    "0": 30,
+    "1": 112,
+    "2": 108
+   },
+   "seconds": 22.535326162000274
+  }
+ },
+ "speed": {
+  "emulator_instructions_per_second": 226927880.4619034,
+  "rtl_simulation_instructions_per_second": 4502.996320793225,
+  "rtl_simulation_cycles_per_second": 9454.724650925722
+ }
+}
