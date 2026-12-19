@@ -1,0 +1,10 @@
+{
+  "name": "rvdis",
+  "version": "1.0.0",
+  "description": "RV32I disassembler whose output the Rust assembler turns back into the same bytes",
+  "type": "module",
+  "engines": { "node": ">=22.18" },
+  "scripts": { "test": "node --test test/*.test.ts", "typecheck": "tsc --noEmit" },
+  "devDependencies": { "typescript": ">=5.7" },
+  "license": "MIT"
+}
