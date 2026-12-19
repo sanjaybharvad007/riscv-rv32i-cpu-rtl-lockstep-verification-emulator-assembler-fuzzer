@@ -187,3 +187,42 @@ The assembler (Rust) and the disassembler (TypeScript) each encode the instructi
 Disassembling a program and assembling the result must give back the same bytes. The generator (Go) and
 the emulator (C) hold two more copies of the formats. Four implementations in four languages agreeing is
 stronger evidence than any one of them passing its own tests.
+
+## Findings
+
+1. **The hardware matched the reference model on everything tried.** 5,962 instructions of hand-written
+   programs and 196,776 of random programs, including 220 runs that end in a trap. This is evidence, not
+   proof: see finding 3 for what the same tests cannot see.
+2. **Random and hand-written tests are complementary, and the numbers say how.** Hand-written programs
+   catch 11 of 16 planted bugs; random programs catch 15; only together do they catch all 16.
+3. **A test generator's safety rule is also its blind spot.** Branches in generated programs only go
+   forward, which is what guarantees they stop. A bug that breaks only backward branches survived all five
+   random campaigns (about 30,000 instructions each). The hand-written sort program found it at its
+   82nd instruction.
+4. **Hand-written programs miss what their author did not think of.** The eight programs never execute
+   `auipc`, `bgeu`, `ori`, `sll`, `srl`, `sra` or `and`, and they miss five planted bugs. They were written
+   to compute things, not to cover the instruction set.
+5. **Coverage does not predict detection.** The hand-written programs execute `bltu` (in gcd) and `andi`
+   (in mul), yet miss the bugs planted in both, because the values involved never make the wrong and right
+   answers differ. Executing an instruction is necessary for catching a bug in it, not sufficient.
+6. **Some bugs need rare data, not rare instructions.** Eleven bugs are found within a few hundred random
+   instructions (the first 75 of each program only set up registers). The four memory bugs take 2,400 to
+   6,400: a missing sign extension on `lb` only shows when the loaded byte has its top bit set and the
+   result is used, and a wrong byte lane on `sh` only when the overwritten bytes are later read.
+7. **Building the test generator was the hardest part to get right.** Its first version let a branch land
+   between an `auipc` and the `jalr` that depended on it, which made a program loop forever. The fix
+   introduced a jump whose target was itself. Both were found by running the generated programs on the
+   reference model with an instruction limit, not by inspection.
+8. **Simulated hardware is 50,000 times slower than the reference model.** This is the practical reason
+   for the split: the reference model can run a real workload, the hardware simulation can afford a few
+   hundred thousand instructions, and the comparison is what connects them.
+
+## Results
+
+### Lockstep campaign
+
+| Tests | Programs | Instructions compared | Differences | How they ended |
+|---|---|---|---|---|
+| Hand-written | 8 | 5,962 | 0 | 8 by `ecall` |
+| Random | 250 | 130,535 | 0 | 250 by `ecall` |
+| Random with traps (0.5% per instruction) | 250 | 66,241 | 0 | 30 by `ecall`, 112 illegal instruction, 108 misaligned access |
