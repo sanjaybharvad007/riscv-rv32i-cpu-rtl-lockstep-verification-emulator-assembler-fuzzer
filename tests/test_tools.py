@@ -38,3 +38,22 @@ def test_generator_is_deterministic_and_reports_what_it_made():
     a, stats = tools.generate(5, 400, with_stats=True)
     assert a == tools.generate(5, 400) and a != tools.generate(6, 400)
     assert stats["ecall"] == 12 and sum(stats.values()) == len(a) // 4
+
+
+@settings(max_examples=40, deadline=None)
+@given(st.integers(1, 10 ** 6))
+def test_generated_programs_always_stop(seed):
+    program = tools.generate(seed, 600)
+    out = tools.emulate(program, max_instructions=5000, trace=False)
+    assert out["end"].startswith("halt 0 "), out["end"]
+
+
+def test_coverage_sql_on_a_known_trace():
+    program = tools.assemble("li x1, 2\nloop: addi x1, x1, -1\nbnez x1, loop\nbeq x1, x0, skip\nnop\nskip: sw x1, 64(x0)\nlbu x2, 64(x0)\necall")
+    report = coverage.measure({"p": tools.emulate(program)["trace"]})
+    ins = report["instructions"]
+    assert report["executed"] == 8 and ins["addi"]["executed"] == 3 and ins["sw"]["executed"] == 1 and ins["lbu"]["executed"] == 1
+    assert ins["bne"] == {"executed": 2, "taken": 1, "not_taken": 1, "taken_backward": 1, "registers_written": 0}
+    assert ins["beq"]["taken"] == 1 and ins["beq"]["not_taken"] == 0 and "beq not_taken" in report["branch_directions_missing"]
+    assert report["backward_branches"] == 1 and "lw" in report["missing"] and "addi" not in report["missing"]
+    assert ins["addi"]["registers_written"] == 1
