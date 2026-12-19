@@ -57,3 +57,22 @@ def test_coverage_sql_on_a_known_trace():
     assert ins["beq"]["taken"] == 1 and ins["beq"]["not_taken"] == 0 and "beq not_taken" in report["branch_directions_missing"]
     assert report["backward_branches"] == 1 and "lw" in report["missing"] and "addi" not in report["missing"]
     assert ins["addi"]["registers_written"] == 1
+
+
+def test_coverage_of_nothing():
+    report = coverage.measure({})
+    assert report["executed"] == 0 and len(report["missing"]) == 37
+
+
+def test_design_statistics_and_verilog():
+    stats = synth.statistics()
+    # 31 writable registers plus x0's storage (32 x 32), program counter, instruction latch, load address, cause, 2 state bits
+    assert stats["flip_flop_bits"] == 32 * 32 + 32 + 32 + 32 + 3 + 2
+    assert stats["memory_bits"] == 65536 * 8 and stats["cells"] > 500
+    assert stats["verilog_lines"] > 1000
+
+
+def test_verilog_is_generated():
+    """That the file parses back in Yosys is checked in experiments/run_all.py: it takes about a minute."""
+    text = synth.to_verilog()
+    assert "module rv32i_cpu" in text and "retire_valid" in text and "endmodule" in text
