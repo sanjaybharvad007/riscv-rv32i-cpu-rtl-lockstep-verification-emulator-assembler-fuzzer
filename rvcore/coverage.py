@@ -1,0 +1,9 @@
+"""Load retire traces into DuckDB and ask sql/coverage.sql what a set of tests exercised."""
+import pathlib
+
+import duckdb
+
+ALL = ["lui", "auipc", "jal", "jalr", "beq", "bne", "blt", "bge", "bltu", "bgeu", "lb", "lh", "lw", "lbu", "lhu", "sb", "sh", "sw", "addi", "slti", "sltiu",
+       "xori", "ori", "andi", "slli", "srli", "srai", "add", "sub", "sll", "slt", "sltu", "xor", "srl", "sra", "or", "and"]
+BRANCHES = ["beq", "bne", "blt", "bge", "bltu", "bgeu"]
+SQL = (pathlib.Path(__file__).resolve().parents[1] / "sql" / "coverage.sql").read_text()
