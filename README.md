@@ -308,3 +308,44 @@ as `.word` data, and every program re-assembled to identical bytes.
   463) and trace positions that forgot `li` expands to two instructions.
 * **The hardware had no bugs for the verification to find.** It matched from its first run. That is why
   the mutation experiment matters: without it there would be no evidence the comparison can fail.
+
+## Limitations
+
+* The Verilog was never run in a Verilog simulator, never synthesised to gates and never put on an FPGA.
+  All simulation is of the Amaranth description, in Amaranth's own simulator. A mistake in the Verilog
+  back end would not be seen.
+* No timing: nothing here says how fast a clock the design would run at.
+* The core is the simplest that works: no pipeline, no interrupts, no privileged mode, no CSRs, no
+  multiply or divide, no compressed instructions. It does not boot an operating system.
+* Lockstep testing compares against a model written by the same person from the same reading of the
+  specification. A misunderstanding shared by both would pass. The official RISC-V compliance tests were
+  not run (they need a cross-compiler that was not available).
+* Sixteen planted bugs are a sample chosen by the author. They say the tests catch these, and suggest but
+  do not prove that they catch others.
+* The generator never branches backward and never accesses memory outside one 2 KiB window, so loops,
+  self-modifying code and address-range errors are covered only by hand-written tests.
+* Coverage is instruction coverage. There is no coverage of value ranges, of instruction pairs, or of the
+  hardware description's own lines and branches.
+* No formal verification. The retire port is the interface a formal tool would use, but none was run.
+* The assembler links at address 0 only and has no macros, expressions or sections.
+
+## What was not run
+
+* Any Verilog simulator (Icarus, Verilator): not installed, and their build tools were missing too.
+* Synthesis to gates, place and route, an FPGA.
+* The official RISC-V architecture tests.
+* `.github/workflows/ci.yml`: written, never executed.
+* macOS: the Makefile uses nothing platform-specific, but nothing was built there.
+* `npm install` in `disassembler/`. The type check used a TypeScript 7.0 compiler installed elsewhere and
+  covers `src/disasm.ts`; the command-line wrapper needs Node's type package and was only run, not checked.
+
+## Reproducing
+
+```bash
+make build
+python experiments/run_all.py     # about 5 minutes on two cores; writes results/*.json
+python scripts/report.py          # figures and results/summary.md
+```
+
+Single experiments: `python experiments/run_all.py campaign|mutation|cover|roundtrip|design`. Everything
+except the two speed figures is deterministic given the seeds in the script.
