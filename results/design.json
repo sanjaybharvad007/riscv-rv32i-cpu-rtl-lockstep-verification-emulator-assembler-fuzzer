@@ -1,0 +1,33 @@
+{
+ "cells": 1595,
+ "flip_flop_bits": 1125,
+ "memory_bits": 524288,
+ "by_type": {
+  "$mux": 947,
+  "$eq": 429,
+  "$pmux": 44,
+  "$dff": 37,
+  "$or": 33,
+  "$and": 25,
+  "$logic_not": 21,
+  "$reduce_bool": 16,
+  "$add": 13,
+  "$lt": 6,
+  "$not": 4,
+  "$sub": 3,
+  "$shl": 3,
+  "$ne": 3,
+  "$gt": 3,
+  "$shr": 2,
+  "$mul": 2,
+  "$xor": 1,
+  "$sshr": 1,
+  "$le": 1,
+  "$mem_v2": 1
+ },
+ "verilog_lines": 25699,
+ "yosys": "0.71",
+ "verilog_parses_in_yosys": true,
+ "verilog_parse_seconds": 71.36959872499983,
+ "verilog_bytes": 653792
+}
