@@ -349,3 +349,51 @@ python scripts/report.py          # figures and results/summary.md
 
 Single experiments: `python experiments/run_all.py campaign|mutation|cover|roundtrip|design`. Everything
 except the two speed figures is deterministic given the seeds in the script.
+
+## Repository layout
+
+```
+rvcore/
+  cpu.py           the processor (Amaranth), with the planted bugs
+  sim.py           clock-by-clock simulation, retire trace
+  lockstep.py      comparison with the reference model, differences in words
+  coverage.py      traces into DuckDB
+  synth.py         Verilog, netlist statistics
+  tools.py         wrappers for the command-line tools
+emulator/rvemu.c   reference model (C)
+assembler/         two-pass assembler (Rust) with tests
+fuzzer/            random program generator (Go) with tests
+disassembler/      disassembler (TypeScript) with tests
+programs/          eight programs in RISC-V assembly
+sql/coverage.sql   instruction decoding and coverage in SQL
+tests/             Python tests
+experiments/run_all.py, scripts/report.py, scripts/demo.sh
+docs/              design notes, trace format, the instruction subset
+results/           JSON results, figures, summary
+```
+
+## Testing
+
+`make test` runs four suites, 146 tests, in about 30 seconds.
+
+| Suite | Tests | What it covers |
+|---|---|---|
+| `assembler` (cargo) | 9 | encodings against the manual, label distances, ABI names, `li` in one or two instructions including the sign carry, pseudo-instructions, directives, twelve error messages |
+| `fuzzer` (go test) | 6 | determinism; reserved registers never written; branch and memory offsets in range; nothing lands on a `jalr`; all 37 instructions appear; trap mode |
+| `disassembler` (node:test) | 7 | known encodings, absolute targets, invalid words as data |
+| `tests/test_emulator.py` | 45 | known answers of all programs, arithmetic corner cases, every trap cause, limits, self-modifying code |
+| `tests/test_lockstep.py` | 69 | hardware against reference on programs, 24 random programs, 16 corner cases; every planted bug caught by something; the backward-branch blind spot; cycle counts |
+| `tests/test_tools.py` | 10 | disassemble-assemble round trip (Hypothesis), generated programs always stop (Hypothesis), coverage SQL on a known trace, design statistics |
+
+## References
+
+* A. Waterman, K. Asanović (eds.), *The RISC-V Instruction Set Manual, Volume I: Unprivileged ISA*.
+* C. Wolf, "RISC-V Formal Verification Framework" and the RVFI retire interface.
+* D. Patterson, J. Hennessy, *Computer Organization and Design: RISC-V Edition*. The multi-cycle datapath.
+* R. DeMillo, R. Lipton, F. Sayward, "Hints on Test Data Selection: Help for the Practicing Programmer",
+  IEEE Computer 1978. Mutation testing.
+* The Amaranth hardware description language, amaranth-lang.org.
+
+## License
+
+MIT
