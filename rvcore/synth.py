@@ -44,3 +44,16 @@ def statistics() -> dict:
                 memory_bits += width("WIDTH") * width("SIZE")
     return {"cells": sum(by_type.values()), "flip_flop_bits": flop_bits, "memory_bits": memory_bits, "by_type": dict(sorted(by_type.items(), key=lambda kv: -kv[1])),
             "verilog_lines": len(to_verilog().splitlines()), "yosys": ".".join(map(str, _yosys().version()[:2]))}
+
+
+def verilog_reads_back() -> bool:
+    """Feed the generated Verilog to Yosys's own Verilog parser: a check that the file is well formed."""
+    _yosys().run(["-q", "-"], "read_verilog <<verilog\n" + to_verilog() + "\nverilog\nproc\n")
+    return True
+
+
+if __name__ == "__main__":
+    text = to_verilog()
+    header = "// GENERATED FILE. Do not edit. Source: rvcore/cpu.py (Amaranth); produced by `python -m rvcore.synth`.\n"
+    open(sys.argv[1] if len(sys.argv) > 1 else "rtl/cpu.v", "w").write(header + text)
+    print(f"{len(text.splitlines())} lines of Verilog")
