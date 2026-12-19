@@ -48,3 +48,20 @@ def test_jumps_link_and_jalr_clears_bit_zero():
     assert out["end"].startswith("halt 3 0000000c") and out["registers"][1] == 4 and out["registers"][2] == 0
     out = run("li x5, 15\njalr x2, 2(x5)\nnop\nnop\necall")                                      # (15 + 2) & ~1 = 16: the ecall
     assert out["end"].startswith("halt 0 00000010") and out["registers"][2] == 8
+
+
+@pytest.mark.parametrize("source, cause, pc", [
+    (".word 0xffffffff", 1, 0), (".word 0x02208033", 1, 0),                                          # mul: not in RV32I
+    ("nop\n.word 0x0200d093", 1, 4),                                                                 # srli with a stray high bit
+    (".word 0x30200073", 1, 0),                                                                      # mret: no privileged instructions here
+    ("lw x1, 2(x0)", 2, 0), ("lh x1, 1(x0)", 2, 0), ("sw x1, 3(x0)", 2, 0), ("sh x1, 1(x0)", 2, 0),
+    ("li x1, 0x10000\nlw x2, 0(x1)", 4, 8), ("li x1, 0xfffe\nlh x2, 0(x1)\nlw x3, -2(x1)\nlb x4, 2(x1)", 4, 16),
+    ("li x1, 2\njr x1", 3, 4), ("beq x0, x0, 6", 3, 0), ("jal x0, 2", 3, 0),
+    ("li x1, 0x20000\njr x1", 4, 0x20000),                                                           # the jump is legal; the fetch after it is not
+])
+def test_traps(source, cause, pc):
+    assert run(source + "\necall")["end"].startswith(f"halt {cause} {pc:08x} ")
+
+
+def test_a_branch_not_taken_to_a_misaligned_target_is_fine():
+    assert run("li x1, 1\nbeq x1, x0, 6\necall")["end"].startswith("halt 0 ")
