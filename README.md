@@ -41,3 +41,51 @@ to gates, no FPGA.
 | Did building the tools find bugs in the tools? | Yes, in the generator: its first version produced programs that looped forever, and the fix produced a jump that targeted itself. |
 | How fast are the two models? | Reference model 227 million instructions per second; simulated hardware 4,500. A factor of 50,000. |
 | How big is the design? | 1,125 flip-flop bits and 1,595 word-level cells before optimisation, plus 64 KiB of memory; 2.09 clock cycles per instruction. |
+
+## Contents
+
+1. [The machine](#the-machine)
+2. [Technologies](#technologies)
+3. [Quick start](#quick-start)
+4. [How it is verified](#how-it-is-verified)
+5. [Findings](#findings)
+6. [Results](#results)
+7. [What did not work](#what-did-not-work)
+8. [Limitations](#limitations)
+9. [What was not run](#what-was-not-run)
+10. [Reproducing](#reproducing)
+11. [Repository layout](#repository-layout)
+12. [Testing](#testing)
+13. [References](#references)
+
+## The machine
+
+RV32I is the base integer instruction set of RISC-V: 37 instructions for arithmetic, logic, shifts,
+comparisons, loads, stores, branches and jumps, plus `ecall`, `ebreak` and `fence`. The machine here has
+32 registers of 32 bits (`x0` is always zero), 64 KiB of memory at address 0, and starts executing at 0.
+
+`ecall` and `ebreak` stop the machine. Anything it cannot do also stops it, with a cause:
+
+| Cause | Meaning |
+|---|---|
+| 0 | `ecall` or `ebreak` |
+| 1 | illegal instruction |
+| 2 | misaligned load or store |
+| 3 | jump or taken branch to an address that is not a multiple of 4 |
+| 4 | access outside memory, for data or for fetching an instruction |
+
+The hardware (`rvcore/cpu.py`) is a multi-cycle design. Every instruction takes two clock cycles: one to
+put the program counter on the memory's address lines, one to decode the instruction that comes back and
+act on it. A load needs a third cycle for its data.
+
+```
+          ┌─────────┐   insn    ┌───────────────────────────┐
+   pc ───►│ memory  ├──────────►│ decode · ALU · branch     │──► register file (32 x 32)
+          │ 16K x 32│◄──────────┤ address · legality checks │──► next pc
+          └─────────┘  store    └────────────┬──────────────┘
+                                             ▼
+                                        retire port: pc, instruction, register written, memory written
+```
+
+The **retire port** is what makes the design verifiable. In the cycle an instruction completes, the core
+shows what that instruction did. This is the idea behind the RISC-V Formal Interface used by real cores.
