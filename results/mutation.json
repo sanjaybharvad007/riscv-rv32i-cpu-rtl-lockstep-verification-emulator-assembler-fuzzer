@@ -1,0 +1,260 @@
+{
+ "bugs": [
+  {
+   "bug": "slt_unsigned",
+   "description": "slt and slti compare as unsigned numbers",
+   "directed_programs_that_catch_it": [
+    "bits"
+   ],
+   "random_instructions_until_caught": [
+    89,
+    115,
+    109,
+    125,
+    78
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 109
+  },
+  {
+   "bug": "sltu_signed",
+   "description": "sltu and sltiu compare as signed numbers",
+   "directed_programs_that_catch_it": [
+    "bits"
+   ],
+   "random_instructions_until_caught": [
+    84,
+    108,
+    91,
+    106,
+    92
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 92
+  },
+  {
+   "bug": "sra_logical",
+   "description": "sra and srai shift in zeros instead of the sign bit",
+   "directed_programs_that_catch_it": [
+    "bits"
+   ],
+   "random_instructions_until_caught": [
+    1165,
+    155,
+    354,
+    177,
+    171
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 177
+  },
+  {
+   "bug": "sub_as_add",
+   "description": "sub adds",
+   "directed_programs_that_catch_it": [
+    "gcd"
+   ],
+   "random_instructions_until_caught": [
+    238,
+    86,
+    78,
+    193,
+    79
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 86
+  },
+  {
+   "bug": "bge_as_bgt",
+   "description": "bge is not taken when the operands are equal",
+   "directed_programs_that_catch_it": [
+    "primes",
+    "sort"
+   ],
+   "random_instructions_until_caught": [
+    165,
+    238,
+    133,
+    112,
+    130
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 133
+  },
+  {
+   "bug": "bltu_signed",
+   "description": "bltu compares as signed numbers",
+   "directed_programs_that_catch_it": [],
+   "random_instructions_until_caught": [
+    356,
+    502,
+    1278,
+    504,
+    390
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 502
+  },
+  {
+   "bug": "lb_no_sign",
+   "description": "lb does not sign-extend the byte",
+   "directed_programs_that_catch_it": [
+    "bytes"
+   ],
+   "random_instructions_until_caught": [
+    500,
+    6414,
+    11963,
+    9216,
+    1531
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 6414
+  },
+  {
+   "bug": "lh_no_sign",
+   "description": "lh does not sign-extend the half word",
+   "directed_programs_that_catch_it": [
+    "bytes"
+   ],
+   "random_instructions_until_caught": [
+    4502,
+    418,
+    15717,
+    3136,
+    798
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 3136
+  },
+  {
+   "bug": "jalr_keep_bit0",
+   "description": "jalr does not clear bit 0 of the target",
+   "directed_programs_that_catch_it": [],
+   "random_instructions_until_caught": [
+    237,
+    79,
+    150,
+    145,
+    89
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 145
+  },
+  {
+   "bug": "x0_writable",
+   "description": "writes to register x0 are kept",
+   "directed_programs_that_catch_it": [
+    "bytes",
+    "fib",
+    "gcd",
+    "mul",
+    "primes",
+    "recursion",
+    "sort"
+   ],
+   "random_instructions_until_caught": [
+    92,
+    93,
+    312,
+    91,
+    130
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 93
+  },
+  {
+   "bug": "auipc_as_lui",
+   "description": "auipc forgets to add the program counter",
+   "directed_programs_that_catch_it": [],
+   "random_instructions_until_caught": [
+    118,
+    78,
+    87,
+    99,
+    88
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 88
+  },
+  {
+   "bug": "jal_link_pc",
+   "description": "jal saves its own address instead of the address of the next instruction",
+   "directed_programs_that_catch_it": [
+    "recursion"
+   ],
+   "random_instructions_until_caught": [
+    79,
+    85,
+    115,
+    103,
+    101
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 101
+  },
+  {
+   "bug": "sb_writes_word",
+   "description": "sb writes all four bytes of the word",
+   "directed_programs_that_catch_it": [
+    "primes"
+   ],
+   "random_instructions_until_caught": [
+    2082,
+    3129,
+    2420,
+    1339,
+    3642
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 2420
+  },
+  {
+   "bug": "sh_wrong_lane",
+   "description": "sh to the upper half of a word writes the lower half",
+   "directed_programs_that_catch_it": [],
+   "random_instructions_until_caught": [
+    523,
+    3114,
+    9381,
+    491,
+    2602
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 2602
+  },
+  {
+   "bug": "andi_zero_ext",
+   "description": "andi zero-extends its immediate",
+   "directed_programs_that_catch_it": [],
+   "random_instructions_until_caught": [
+    234,
+    340,
+    81,
+    331,
+    404
+   ],
+   "random_caught_in_all_trials": true,
+   "random_median_instructions": 331
+  },
+  {
+   "bug": "branch_imm_unsigned",
+   "description": "branch offsets are not sign-extended, so backward branches go forward",
+   "directed_programs_that_catch_it": [
+    "sort"
+   ],
+   "random_instructions_until_caught": [
+    null,
+    null,
+    null,
+    null,
+    null
+   ],
+   "random_caught_in_all_trials": false,
+   "random_median_instructions": null
+  }
+ ],
+ "caught_by_directed": 11,
+ "caught_by_random": 15,
+ "caught_by_either": 16
+}
