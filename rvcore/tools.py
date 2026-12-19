@@ -43,3 +43,28 @@ def generate(seed: int, length: int = 500, traps: float = 0.0, with_stats: bool 
         out = pathlib.Path(tmp) / "p.bin"
         stats = _run([_tool("rvfuzz"), "-seed", seed, "-n", length, "-traps", traps, "-o", out] + (["-stats"] if with_stats else []))
         return (out.read_bytes(), json.loads(stats)) if with_stats else out.read_bytes()
+
+
+def emulate(program: bytes, max_instructions: int = 1_000_000, trace: bool = True, registers: bool = False) -> dict:
+    """Run on the C reference model. Returns {"trace": [...], "end": "...", "registers": [...]}."""
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "p.bin"
+        path.write_bytes(program)
+        lines = _run([_tool("rvemu"), path, "-n", max_instructions] + (["-t"] if trace else []) + (["-r"] if registers else [])).split("\n")[:-1]
+    out = {"registers": None}
+    if registers:
+        out["registers"] = [int(line.split()[1], 16) for line in lines[-32:]]
+        lines = lines[:-32]
+    out["trace"], out["end"] = lines[:-1], lines[-1]
+    return out
+
+
+def disassemble(program: bytes) -> list:
+    """Binary -> assembly lines, with the TypeScript disassembler (needs Node 22.18+)."""
+    node = shutil.which("node")
+    if node is None:
+        raise ToolError("node is not installed")
+    with tempfile.TemporaryDirectory() as tmp:
+        path = pathlib.Path(tmp) / "p.bin"
+        path.write_bytes(program)
+        return _run([node, ROOT / "disassembler" / "src" / "cli.ts", path]).split("\n")[:-1]
