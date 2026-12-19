@@ -65,3 +65,24 @@ def test_traps(source, cause, pc):
 
 def test_a_branch_not_taken_to_a_misaligned_target_is_fine():
     assert run("li x1, 1\nbeq x1, x0, 6\necall")["end"].startswith("halt 0 ")
+
+
+def test_a_trap_changes_nothing():
+    out = run("li x1, 7\nlw x1, 1(x0)\necall")
+    assert out["registers"][1] == 7 and len(out["trace"]) == 1
+
+
+def test_instruction_limit():
+    out = run("loop: addi x1, x1, 1\nj loop", max_instructions=1001)
+    assert out["end"] == "limit 00000004 1001" and out["registers"][1] == 501
+
+
+def test_self_modifying_code_is_executed():
+    """Memory is one flat space: a program may write an instruction and then run it."""
+    out = run("li x1, 0x00700113\nsw x1, 16(x0)\nnop\nnop\nnop\necall")                              # overwrites the third nop with addi x2, x0, 7
+    assert out["registers"][2] == 7
+
+
+def test_program_too_large_is_refused(tmp_path):
+    with pytest.raises(tools.ToolError, match="larger than"):
+        tools.emulate(b"\x00" * 70000)
