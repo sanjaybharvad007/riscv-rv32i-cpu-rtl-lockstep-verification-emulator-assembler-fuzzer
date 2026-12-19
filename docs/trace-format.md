@@ -19,3 +19,19 @@ Printed by `rvemu -t` and by `rvcore.sim.run`, identically.
 | 7 | 8 hex digits | value stored, truncated to the size |
 
 Loads appear as register writes. Branches and jumps show their effect in the address of the next line.
+
+## The last line
+
+```
+halt <cause> <pc> <instructions retired>
+limit <pc> <instructions retired>
+```
+
+`halt`: the machine stopped at `pc` for `cause` (0 `ecall`/`ebreak`, 1 illegal instruction, 2 misaligned
+load or store, 3 misaligned jump target, 4 access outside memory). The stopping instruction is not counted.
+
+`limit`: the instruction limit was reached; `pc` is the address of the next instruction.
+
+## With `-r`
+
+After the last line, 32 lines `x<n> <8 hex digits>`.
