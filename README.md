@@ -226,3 +226,54 @@ stronger evidence than any one of them passing its own tests.
 | Hand-written | 8 | 5,962 | 0 | 8 by `ecall` |
 | Random | 250 | 130,535 | 0 | 250 by `ecall` |
 | Random with traps (0.5% per instruction) | 250 | 66,241 | 0 | 30 by `ecall`, 112 illegal instruction, 108 misaligned access |
+
+### Planted bugs
+
+Random: five independent campaigns of up to 60 programs each; instructions executed until the first
+difference.
+
+| Bug | Caught by hand-written programs | Random: median instructions | Range |
+|---|---|---|---|
+| `sub` adds | gcd | 86 | 78 to 238 |
+| `auipc` forgets the program counter | **none** | 88 | 78 to 118 |
+| `sltu` compares signed | bits | 92 | 84 to 108 |
+| writes to `x0` are kept | seven of eight | 93 | 91 to 312 |
+| `jal` saves its own address | recursion | 101 | 79 to 115 |
+| `slt` compares unsigned | bits | 109 | 78 to 125 |
+| `bge` not taken on equal | primes, sort | 133 | 112 to 238 |
+| `jalr` keeps bit 0 | **none** | 145 | 79 to 237 |
+| `sra` shifts in zeros | bits | 177 | 155 to 1,165 |
+| `andi` zero-extends its immediate | **none** | 331 | 81 to 404 |
+| `bltu` compares signed | **none** | 502 | 356 to 1,278 |
+| `sb` writes the whole word | primes | 2,420 | 1,339 to 3,642 |
+| `sh` writes the wrong half | **none** | 2,602 | 491 to 9,381 |
+| `lh` does not sign-extend | bytes | 3,136 | 418 to 15,717 |
+| `lb` does not sign-extend | bytes | 6,414 | 500 to 11,963 |
+| branch offsets not sign-extended | sort | **never** | all five campaigns |
+
+![Planted bugs](results/figures/mutation.png)
+
+### Coverage (from `sql/coverage.sql`)
+
+| Tests | Instructions executed | Of the 37 instructions | Branch directions never seen | Backward branches taken |
+|---|---|---|---|---|
+| Hand-written (8 programs) | 5,962 | 30 | `bgeu` in both directions | 5 |
+| Random (50 programs) | 26,105 | 37 | none | 0 |
+| Both | 32,067 | 37 | none | 5 |
+
+![Coverage](results/figures/coverage.png)
+
+### Tool agreement
+
+200 random programs, half of them with deliberately invalid words: 137,603 words disassembled, 608 of them
+as `.word` data, and every program re-assembled to identical bytes.
+
+### The design
+
+| | |
+|---|---|
+| Clock cycles per instruction | 2.02 to 2.19 on the hand-written programs, 2.09 on random ones |
+| Flip-flop bits | 1,125: 32 registers of 32 bits, program counter, instruction latch, load address, cause, state |
+| Word-level cells before optimisation | 1,595 (947 multiplexers, 429 comparators, 37 registers, 13 adders, 1 memory) |
+| Memory | 64 KiB, one read port, one write port with byte enables |
+| Generated Verilog | 25,699 lines, 654 kB; parses back in Yosys (71 seconds) |
