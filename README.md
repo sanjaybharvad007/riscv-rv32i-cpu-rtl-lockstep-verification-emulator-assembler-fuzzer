@@ -111,3 +111,56 @@ Run and tested here:
 | Matplotlib | figures |
 
 Generated, parsed back, but never simulated: Verilog. Written but not run: GitHub Actions.
+
+## Quick start
+
+Needs gcc, Rust, Go, Python 3.10+ and (for the disassembler) Node 22.18+.
+
+```bash
+pip install -r requirements.txt
+make build              # emulator, assembler, generator, and the test programs
+make test               # all four test suites
+bash scripts/demo.sh    # run a program on both models, then plant a bug and watch it get caught
+```
+
+By hand:
+
+```bash
+build/rvasm programs/fib.s -o fib.bin          # assemble (Rust)
+build/rvemu fib.bin -t -r                      # run on the reference model with a trace (C)
+node disassembler/src/cli.ts fib.bin           # disassemble (TypeScript)
+build/rvfuzz -seed 1 -n 500 -o random.bin      # a random program (Go)
+make verilog                                   # write rtl/cpu.v from the Amaranth source
+```
+
+```python
+from rvcore import lockstep, tools
+program = tools.assemble(open("programs/sort.s").read())
+print(lockstep.compare(program))                              # hardware against reference model
+bad = lockstep.compare(program, bug="bge_as_bgt")             # the same with a planted bug
+print(lockstep.describe(bad["first_difference"]))
+```
+
+## How it is verified
+
+### The reference model
+
+`emulator/rvemu.c` is about 240 lines with one `switch` on the opcode. It is tested on its own first: every
+program's known answer, 15 arithmetic corner cases, 14 trap cases, sign extension of loads, truncation of
+stores, self-modifying code.
+
+### Lockstep comparison
+
+Both models print one line per completed instruction in the same format:
+
+```
+00000008 10202023 00 00000000 4 00000100 00000002
+   pc      insn   rd  value   store size, address, data
+```
+
+and a final line saying how they stopped. The two outputs are compared as text. The first differing line is
+the first instruction the hardware got wrong, and `lockstep.describe` turns it into a sentence:
+
+```
+instruction 1 at pc 00000004 (4030d113): value: reference fffffff8, hardware 1ffffff8
+```
