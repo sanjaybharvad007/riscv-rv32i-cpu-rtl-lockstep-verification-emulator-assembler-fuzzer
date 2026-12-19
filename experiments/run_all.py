@@ -92,3 +92,17 @@ def mutation():
     out["caught_by_random"] = sum(b["random_caught_in_all_trials"] for b in out["bugs"])
     out["caught_by_either"] = sum(bool(b["directed_programs_that_catch_it"]) or b["random_caught_in_all_trials"] for b in out["bugs"])
     save("mutation", out)
+
+
+def cover():
+    """What each kind of test exercises, from the traces, in SQL."""
+    directed = {name: tools.emulate(p)["trace"] for name, p in directed_programs().items()}
+    random = {f"seed{seed}": tools.emulate(tools.generate(seed, 600))["trace"] for seed in range(1, 51)}
+    out = {}
+    for label, traces in (("directed", directed), ("random", random), ("both", {**directed, **random})):
+        report = coverage.measure(traces)
+        out[label] = {"programs": len(traces), "executed": report["executed"], "instructions_covered": 37 - len(report["missing"]), "missing": report["missing"],
+                      "branch_directions_missing": report["branch_directions_missing"], "backward_branches_taken": report["backward_branches"],
+                      "per_instruction": {k: v["executed"] for k, v in sorted(report["instructions"].items())}}
+        print(label, {k: v for k, v in out[label].items() if k != "per_instruction"}, flush=True)
+    save("coverage", out)
