@@ -38,3 +38,21 @@ both `rvcore/cpu.py` and `emulator/rvemu.c`:
 and, before any of these, a program counter outside memory: cause 4. A branch that is not taken never
 traps, whatever its target. The fetch check happens at the start of the *next* instruction, so a jump to a
 valid-looking but out-of-range address retires normally and the trap is reported at the new address.
+
+## Why the planted bugs live in the design file
+
+Each bug is a Python-level `if` that chooses which hardware to generate, next to the correct version. The
+alternative, patching the design from outside, would let the bug list drift away from the design. Keeping
+them together also documents the correct behaviour by contrast: every bug marks a place where the obvious
+wrong thing and the right thing differ by one word.
+
+## Why text traces
+
+Comparing two text files is the least clever method available, and that is its merit: the two models share
+no code, no data structure and no language, only a line format. A difference is a line number.
+
+## Memory layout of generated programs
+
+Code starts at 0 and is at most 7,100 instructions (28 KiB). The data area is at 0x8000 and every access
+goes through register `x31`, which holds 0x8000 and is never written after the first two instructions.
+Offsets are 0 to 2047, so data accesses stay in 0x8000 to 0x87ff and cannot overwrite code.
