@@ -65,3 +65,18 @@ def test_every_planted_bug_is_caught_by_something(bug, programs):
     directed = any(not lockstep.compare(p, bug=bug)["match"] for p in suite(programs))
     random = any(not lockstep.compare(tools.generate(seed, 500), bug=bug)["match"] for seed in range(1, 9)) if not directed else True
     assert directed or random, f"{bug} ({BUGS[bug]}) went unnoticed"
+
+
+def test_random_programs_cannot_see_the_backward_branch_bug():
+    """The generator only branches forward, so it is blind to a bug in backward branches. A loop finds it at once."""
+    assert all(lockstep.compare(tools.generate(seed, 500), bug="branch_imm_unsigned")["match"] for seed in range(1, 5))
+    result = lockstep.compare(tools.assemble("li x1, 3\nloop: addi x1, x1, -1\nbnez x1, loop\necall"), bug="branch_imm_unsigned")
+    assert not result["match"]
+
+
+def test_a_difference_is_described_in_words():
+    result = lockstep.compare(tools.assemble("li x1, -64\nsrai x2, x1, 3\necall"), bug="sra_logical")
+    text = lockstep.describe(result["first_difference"])
+    assert result["first_difference"]["index"] == 1 and "pc 00000004" in text and "value: reference fffffff8, hardware 1ffffff8" in text
+    ended = lockstep.describe({"index": 3, "expected": "halt 0 0000000c 3", "got": None})
+    assert "ended early" in ended
