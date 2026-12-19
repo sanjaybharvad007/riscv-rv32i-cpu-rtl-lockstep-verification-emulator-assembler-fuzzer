@@ -46,3 +46,22 @@ def test_cycles_per_instruction():
     """Two cycles for everything except loads, which take three; one more cycle to notice the halt."""
     out = sim.run(tools.assemble("nop\nnop\nlw x1, 0(x0)\nsw x1, 64(x0)\nbeq x0, x0, 20\necall"))
     assert len(out["trace"]) == 5 and out["cycles"] == 2 * 4 + 3 + 2 + 1
+
+
+def test_unknown_bug_and_oversized_program_are_refused():
+    with pytest.raises(ValueError):
+        CPU(b"", bug="no_such_bug")
+    with pytest.raises(ValueError):
+        CPU(b"\x00" * 70000)
+
+
+def suite(programs):
+    return list(programs.values())
+
+
+@pytest.mark.parametrize("bug", sorted(BUGS))
+def test_every_planted_bug_is_caught_by_something(bug, programs):
+    """Mutation testing of the verification itself: a checker that passes a broken design is worthless."""
+    directed = any(not lockstep.compare(p, bug=bug)["match"] for p in suite(programs))
+    random = any(not lockstep.compare(tools.generate(seed, 500), bug=bug)["match"] for seed in range(1, 9)) if not directed else True
+    assert directed or random, f"{bug} ({BUGS[bug]}) went unnoticed"
