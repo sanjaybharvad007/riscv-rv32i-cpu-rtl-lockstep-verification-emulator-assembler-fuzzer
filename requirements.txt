@@ -1,0 +1,7 @@
+amaranth>=0.5
+amaranth-yosys>=0.40
+duckdb>=1.0
+numpy>=1.26
+matplotlib>=3.8
+pytest>=8.0
+hypothesis>=6.90
