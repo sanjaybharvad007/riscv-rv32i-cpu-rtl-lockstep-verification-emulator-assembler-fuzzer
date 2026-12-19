@@ -31,3 +31,20 @@ def test_x0_is_always_zero():
 ])
 def test_arithmetic_corner_cases(source, expected):
     assert run(source + "\necall")["registers"][2] == expected
+
+
+def test_loads_extend_and_stores_truncate():
+    out = run("li x1, 0x8000\nli x2, 0x1234abcd\nsw x2, 0(x1)\nlb x3, 0(x1)\nlbu x4, 0(x1)\nlh x5, 0(x1)\nlhu x6, 0(x1)\nlb x7, 3(x1)\n"
+              "sb x0, 1(x1)\nlw x8, 0(x1)\nsh x2, 2(x1)\nlw x9, 0(x1)\necall")
+    r = out["registers"]
+    assert (r[3], r[4], r[5], r[6], r[7]) == (0xFFFFFFCD, 0xCD, 0xFFFFABCD, 0xABCD, 0x12)           # little-endian
+    assert r[8] == 0x123400CD and r[9] == 0xABCD00CD
+    assert out["trace"][4].split()[4:] == ["4", "00008000", "1234abcd"] and out["trace"][10].split()[4:] == ["1", "00008001", "00000000"]   # li takes two instructions each
+
+
+def test_jumps_link_and_jalr_clears_bit_zero():
+    out = run("jal x1, a\nnop\na: li x5, 21\njalr x2, 1(x5)\nnop\nnop\necall")                   # jumps to (21 + 1) & ~1 = 20... see below
+    # layout: 0 jal, 4 nop, 8 li, 12 jalr -> target (21+1)&~1 = 22, which is misaligned: trap 3 at pc 12
+    assert out["end"].startswith("halt 3 0000000c") and out["registers"][1] == 4 and out["registers"][2] == 0
+    out = run("li x5, 15\njalr x2, 2(x5)\nnop\nnop\necall")                                      # (15 + 2) & ~1 = 16: the ecall
+    assert out["end"].startswith("halt 0 00000010") and out["registers"][2] == 8
