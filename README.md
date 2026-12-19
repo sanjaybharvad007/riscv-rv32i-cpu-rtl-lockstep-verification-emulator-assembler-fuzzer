@@ -89,3 +89,25 @@ act on it. A load needs a third cycle for its data.
 
 The **retire port** is what makes the design verifiable. In the cycle an instruction completes, the core
 shows what that instruction did. This is the idea behind the RISC-V Formal Interface used by real cores.
+
+## Technologies
+
+Run and tested here:
+
+| Technology | Role |
+|---|---|
+| Python 3 | hardware description, simulation harness, experiments |
+| Amaranth | the hardware description language and its cycle-accurate simulator |
+| Yosys (bundled with amaranth-yosys) | emits Verilog; parses it back; netlist for the design statistics |
+| C (gcc) | reference emulator |
+| Rust (cargo, standard library only) | assembler |
+| Go (standard library only) | random program generator |
+| TypeScript on Node.js 22 | disassembler; type-checked with `tsc` |
+| RISC-V assembly | eight test programs |
+| SQL on DuckDB | coverage from traces |
+| pytest + Hypothesis | 124 Python tests, including property tests across tools |
+| `cargo test`, `go test`, `node:test` | 9 + 6 + 7 tests |
+| Make, Bash | build and demo |
+| Matplotlib | figures |
+
+Generated, parsed back, but never simulated: Verilog. Written but not run: GitHub Actions.
