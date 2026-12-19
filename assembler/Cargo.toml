@@ -1,0 +1,10 @@
+[package]
+name = "rvasm"
+version = "1.0.0"
+edition = "2021"
+description = "A two-pass assembler for RV32I"
+license = "MIT"
+
+[[bin]]
+name = "rvasm"
+path = "src/main.rs"
