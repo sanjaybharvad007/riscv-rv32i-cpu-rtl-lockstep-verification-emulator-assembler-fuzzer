@@ -164,3 +164,26 @@ the first instruction the hardware got wrong, and `lockstep.describe` turns it i
 ```
 instruction 1 at pc 00000004 (4030d113): value: reference fffffff8, hardware 1ffffff8
 ```
+
+### Random programs that stop
+
+A stream of random bits is a poor test: most words are illegal and the rest jump into nowhere.
+`fuzzer/gen.go` generates programs that are random in what matters (instruction, registers, values) and
+constrained so that they run to the end: branches and jumps go forward by at most 8 instructions, memory
+accesses go through a base register pointing at a data area, and two registers are reserved. Registers
+start from edge values (0, -1, 0x80000000, 0x7fffffff) as often as from random ones.
+
+With `-traps`, a small fraction of instructions break a rule on purpose.
+
+### Mutation testing
+
+`CPU(program, bug="...")` builds the hardware with one named mistake. Each is a mistake that is easy to
+make in a real design: comparing signed numbers as unsigned, forgetting a sign extension, an off-by-one in
+a comparison, writing the wrong byte lanes. If the tests pass a mutated design, the tests have a hole.
+
+### Two tools for one fact
+
+The assembler (Rust) and the disassembler (TypeScript) each encode the instruction formats independently.
+Disassembling a program and assembling the result must give back the same bytes. The generator (Go) and
+the emulator (C) hold two more copies of the formats. Four implementations in four languages agreeing is
+stronger evidence than any one of them passing its own tests.
