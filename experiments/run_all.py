@@ -64,3 +64,31 @@ def campaign():
     out["speed"]["rtl_simulation_cycles_per_second"] = hw["cycles"] / seconds
     print(out["speed"], flush=True)
     save("campaign", out)
+
+
+def mutation():
+    """Plant each known bug in the hardware and see what finds it: the hand-written programs, or random programs
+    (and after how many instructions). A bug nothing finds is a hole in the verification."""
+    directed = directed_programs()
+    out = {"bugs": []}
+    for bug, description in BUGS.items():
+        row = {"bug": bug, "description": description, "directed_programs_that_catch_it": [n for n, p in directed.items() if not lockstep.compare(p, bug=bug)["match"]]}
+        trials = []
+        for trial in range(5):                                   # five independent random campaigns per bug
+            executed, found = 0, None
+            for k in range(60):
+                r = lockstep.compare(tools.generate(10_000 * (trial + 1) + k, 600), bug=bug)
+                if not r["match"]:
+                    found = executed + r["first_difference"]["index"] + 1
+                    break
+                executed += r["instructions"]
+            trials.append(found)
+        row["random_instructions_until_caught"] = trials
+        row["random_caught_in_all_trials"] = all(t is not None for t in trials)
+        row["random_median_instructions"] = statistics.median(t for t in trials if t is not None) if any(t is not None for t in trials) else None
+        out["bugs"].append(row)
+        print(bug, row["directed_programs_that_catch_it"], trials, flush=True)
+    out["caught_by_directed"] = sum(bool(b["directed_programs_that_catch_it"]) for b in out["bugs"])
+    out["caught_by_random"] = sum(b["random_caught_in_all_trials"] for b in out["bugs"])
+    out["caught_by_either"] = sum(bool(b["directed_programs_that_catch_it"]) or b["random_caught_in_all_trials"] for b in out["bugs"])
+    save("mutation", out)
