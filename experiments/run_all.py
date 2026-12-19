@@ -106,3 +106,38 @@ def cover():
                       "per_instruction": {k: v["executed"] for k, v in sorted(report["instructions"].items())}}
         print(label, {k: v for k, v in out[label].items() if k != "per_instruction"}, flush=True)
     save("coverage", out)
+
+
+def design():
+    """What the design is made of, and whether the generated Verilog is well formed."""
+    out = synth.statistics()
+    t0 = time.perf_counter()
+    out["verilog_parses_in_yosys"] = synth.verilog_reads_back()
+    out["verilog_parse_seconds"] = time.perf_counter() - t0
+    out["verilog_bytes"] = len(synth.to_verilog())
+    print({k: v for k, v in out.items() if k != "by_type"}, flush=True)
+    save("design", out)
+
+
+def roundtrip():
+    """Disassemble (TypeScript) then assemble (Rust): are the bytes the same?"""
+    out = {"programs": 0, "words": 0, "identical": 0, "data_words": 0}
+    for seed in range(1, 201):
+        program = tools.generate(seed, 600, 0.02 if seed % 2 else 0.0)
+        text = tools.disassemble(program)
+        out["programs"] += 1
+        out["words"] += len(text)
+        out["data_words"] += sum(line.startswith(".word") for line in text)
+        out["identical"] += tools.assemble("\n".join(text)) == program
+    print(out, flush=True)
+    save("roundtrip", out)
+
+
+EXPERIMENTS = {"campaign": campaign, "mutation": mutation, "cover": cover, "roundtrip": roundtrip, "design": design}
+
+if __name__ == "__main__":
+    for name in sys.argv[1:] or list(EXPERIMENTS):
+        t0 = time.time()
+        print(f"== {name}", flush=True)
+        EXPERIMENTS[name]()
+        print(f"   {time.time() - t0:.0f} s", flush=True)
